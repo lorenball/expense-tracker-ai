@@ -1,6 +1,7 @@
 'use client'
 
-import { Plus, Download } from 'lucide-react'
+import { useState } from 'react'
+import { Plus, Cloud } from 'lucide-react'
 import { useExpenses } from '@/hooks/useExpenses'
 import { useToast } from '@/hooks/useToast'
 import { SummaryCards } from '@/components/dashboard/SummaryCards'
@@ -8,9 +9,11 @@ import { MonthlyChart } from '@/components/dashboard/MonthlyChart'
 import { CategoryBreakdown } from '@/components/dashboard/CategoryBreakdown'
 import { RecentExpenses } from '@/components/dashboard/RecentExpenses'
 import { ExpenseForm } from '@/components/expenses/ExpenseForm'
+import { ExportHub } from '@/components/cloud-export/ExportHub'
 import { ToastContainer } from '@/components/ui/Toast'
-import { exportToCSV } from '@/utils/export'
 import { ExpenseFormData } from '@/types/expense'
+
+type HubTab = 'templates' | 'integrations' | 'schedule' | 'history' | 'share'
 
 export default function DashboardPage() {
   const {
@@ -26,6 +29,8 @@ export default function DashboardPage() {
   } = useExpenses()
 
   const { toasts, addToast, removeToast } = useToast()
+  const [isHubOpen, setIsHubOpen] = useState(false)
+  const [hubTab, setHubTab] = useState<HubTab>('templates')
 
   const handleFormSubmit = (data: ExpenseFormData) => {
     if (editingExpense) {
@@ -37,13 +42,9 @@ export default function DashboardPage() {
     }
   }
 
-  const handleExport = () => {
-    if (expenses.length === 0) {
-      addToast('No expenses to export', 'info')
-      return
-    }
-    exportToCSV(expenses)
-    addToast(`Exported ${expenses.length} expenses to CSV`, 'success')
+  const openHub = (tab: HubTab = 'templates') => {
+    setHubTab(tab)
+    setIsHubOpen(true)
   }
 
   if (!isLoaded) {
@@ -69,11 +70,11 @@ export default function DashboardPage() {
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={handleExport}
+            onClick={() => openHub('templates')}
             className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-colors shadow-sm"
           >
-            <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">Export CSV</span>
+            <Cloud className="w-4 h-4" />
+            <span className="hidden sm:inline">Export Hub</span>
           </button>
           <button
             onClick={openAddForm}
@@ -85,10 +86,8 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Summary cards */}
       <SummaryCards stats={stats} />
 
-      {/* Charts row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-5">
         <div className="lg:col-span-2">
           <MonthlyChart stats={stats} />
@@ -98,17 +97,23 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Recent transactions */}
       <div className="mt-5">
         <RecentExpenses expenses={expenses} />
       </div>
 
-      {/* Add/Edit form modal */}
       <ExpenseForm
         isOpen={isFormOpen}
         onClose={closeForm}
         onSubmit={handleFormSubmit}
         editingExpense={editingExpense}
+      />
+
+      <ExportHub
+        isOpen={isHubOpen}
+        onClose={() => setIsHubOpen(false)}
+        expenses={expenses}
+        activeTab={hubTab}
+        onTabChange={setHubTab}
       />
 
       <ToastContainer toasts={toasts} onRemove={removeToast} />
