@@ -1,6 +1,7 @@
 'use client'
 
-import { Plus, Download } from 'lucide-react'
+import { useState } from 'react'
+import { Plus, FileDown } from 'lucide-react'
 import { useExpenses } from '@/hooks/useExpenses'
 import { useToast } from '@/hooks/useToast'
 import { SummaryCards } from '@/components/dashboard/SummaryCards'
@@ -8,8 +9,8 @@ import { MonthlyChart } from '@/components/dashboard/MonthlyChart'
 import { CategoryBreakdown } from '@/components/dashboard/CategoryBreakdown'
 import { RecentExpenses } from '@/components/dashboard/RecentExpenses'
 import { ExpenseForm } from '@/components/expenses/ExpenseForm'
+import { ExportDrawer } from '@/components/export/ExportDrawer'
 import { ToastContainer } from '@/components/ui/Toast'
-import { exportToCSV } from '@/utils/export'
 import { ExpenseFormData } from '@/types/expense'
 
 export default function DashboardPage() {
@@ -26,6 +27,7 @@ export default function DashboardPage() {
   } = useExpenses()
 
   const { toasts, addToast, removeToast } = useToast()
+  const [isExportOpen, setIsExportOpen] = useState(false)
 
   const handleFormSubmit = (data: ExpenseFormData) => {
     if (editingExpense) {
@@ -35,15 +37,6 @@ export default function DashboardPage() {
       addExpense(data)
       addToast('Expense added successfully', 'success')
     }
-  }
-
-  const handleExport = () => {
-    if (expenses.length === 0) {
-      addToast('No expenses to export', 'info')
-      return
-    }
-    exportToCSV(expenses)
-    addToast(`Exported ${expenses.length} expenses to CSV`, 'success')
   }
 
   if (!isLoaded) {
@@ -69,11 +62,11 @@ export default function DashboardPage() {
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={handleExport}
+            onClick={() => setIsExportOpen(true)}
             className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-colors shadow-sm"
           >
-            <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">Export CSV</span>
+            <FileDown className="w-4 h-4" />
+            <span className="hidden sm:inline">Export Data</span>
           </button>
           <button
             onClick={openAddForm}
@@ -109,6 +102,14 @@ export default function DashboardPage() {
         onClose={closeForm}
         onSubmit={handleFormSubmit}
         editingExpense={editingExpense}
+      />
+
+      {/* Advanced export drawer */}
+      <ExportDrawer
+        isOpen={isExportOpen}
+        onClose={() => setIsExportOpen(false)}
+        expenses={expenses}
+        onSuccess={(msg) => addToast(msg, 'success')}
       />
 
       <ToastContainer toasts={toasts} onRemove={removeToast} />

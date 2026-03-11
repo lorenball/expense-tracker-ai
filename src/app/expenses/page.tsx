@@ -1,13 +1,13 @@
 'use client'
 
-import { Plus, Download, FileSpreadsheet } from 'lucide-react'
+import { Plus, FileDown } from 'lucide-react'
 import { useExpenses } from '@/hooks/useExpenses'
 import { useToast } from '@/hooks/useToast'
 import { ExpenseFilters } from '@/components/expenses/ExpenseFilters'
 import { ExpenseList } from '@/components/expenses/ExpenseList'
 import { ExpenseForm } from '@/components/expenses/ExpenseForm'
+import { ExportDrawer } from '@/components/export/ExportDrawer'
 import { ToastContainer } from '@/components/ui/Toast'
-import { exportToCSV, exportSummaryToCSV } from '@/utils/export'
 import { ExpenseFormData } from '@/types/expense'
 import { formatCurrency } from '@/utils/currency'
 import { useState } from 'react'
@@ -30,7 +30,7 @@ export default function ExpensesPage() {
   } = useExpenses()
 
   const { toasts, addToast, removeToast } = useToast()
-  const [showExportMenu, setShowExportMenu] = useState(false)
+  const [isExportOpen, setIsExportOpen] = useState(false)
 
   const handleFormSubmit = (data: ExpenseFormData) => {
     if (editingExpense) {
@@ -45,26 +45,6 @@ export default function ExpensesPage() {
   const handleDelete = (id: string) => {
     deleteExpense(id)
     addToast('Expense deleted', 'info')
-  }
-
-  const handleExportAll = () => {
-    if (expenses.length === 0) {
-      addToast('No expenses to export', 'info')
-      return
-    }
-    exportToCSV(filteredExpenses.length < expenses.length ? filteredExpenses : expenses)
-    addToast(`Exported ${filteredExpenses.length} expenses`, 'success')
-    setShowExportMenu(false)
-  }
-
-  const handleExportSummary = () => {
-    if (expenses.length === 0) {
-      addToast('No expenses to export', 'info')
-      return
-    }
-    exportSummaryToCSV(filteredExpenses.length < expenses.length ? filteredExpenses : expenses)
-    addToast('Summary exported', 'success')
-    setShowExportMenu(false)
   }
 
   // Total of currently filtered expenses
@@ -92,41 +72,13 @@ export default function ExpensesPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {/* Export dropdown */}
-          <div className="relative">
-            <button
-              onClick={() => setShowExportMenu(!showExportMenu)}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-colors shadow-sm"
-            >
-              <Download className="w-4 h-4" />
-              <span className="hidden sm:inline">Export</span>
-            </button>
-
-            {showExportMenu && (
-              <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => setShowExportMenu(false)}
-                />
-                <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-gray-200 rounded-xl shadow-lg z-20 overflow-hidden">
-                  <button
-                    onClick={handleExportAll}
-                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                  >
-                    <Download className="w-4 h-4 text-gray-400" />
-                    Export as CSV
-                  </button>
-                  <button
-                    onClick={handleExportSummary}
-                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                  >
-                    <FileSpreadsheet className="w-4 h-4 text-gray-400" />
-                    Export summary
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
+          <button
+            onClick={() => setIsExportOpen(true)}
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-colors shadow-sm"
+          >
+            <FileDown className="w-4 h-4" />
+            <span className="hidden sm:inline">Export Data</span>
+          </button>
 
           <button
             onClick={openAddForm}
@@ -175,6 +127,14 @@ export default function ExpensesPage() {
         onClose={closeForm}
         onSubmit={handleFormSubmit}
         editingExpense={editingExpense}
+      />
+
+      {/* Advanced export drawer */}
+      <ExportDrawer
+        isOpen={isExportOpen}
+        onClose={() => setIsExportOpen(false)}
+        expenses={expenses}
+        onSuccess={(msg) => addToast(msg, 'success')}
       />
 
       <ToastContainer toasts={toasts} onRemove={removeToast} />
