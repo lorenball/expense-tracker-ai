@@ -1,0 +1,27 @@
+services:
+  # Production build
+  app:
+    build:
+      context: .
+      target: runner
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
+
+  # Development with hot reload (mounts source into container)
+  dev:
+    build:
+      context: .
+      target: deps
+    working_dir: /app
+    volumes:
+      - .:/app
+      - /app/node_modules   # keep container's node_modules, not host's
+      - /app/.next          # keep container's build cache
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+    command: npm run dev
